@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart AI Micro-Blogger</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="Transform rough thoughts and notes into formatted LinkedIn posts and structured X/Twitter threads using Google Gemini 2.5 Flash.">
+  <meta name="keywords" content="Gemini, AI, Social Media, LinkedIn, Twitter, Threads, Content Creation, FastAPI">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS v4 -->
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    h1, h2, h3, button, select {
+      font-family: 'Outfit', sans-serif;
+    }
+    /* Glassmorphism custom styling utilities */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .glass-input {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-input:focus {
+      border-color: rgba(99, 102, 241, 0.6);
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.25);
+      outline: none;
+    }
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.3);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.3);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-full flex flex-col relative overflow-x-hidden">
+  
+  <!-- Ambient background glow elements -->
+  <div class="absolute top-[-10%] left-[-20%] w-[60vw] h-[60vw] rounded-full bg-indigo-500/10 blur-[120px] pointer-events-none"></div>
+  <div class="absolute bottom-[-10%] right-[-20%] w-[60vw] h-[60vw] rounded-full bg-purple-500/10 blur-[120px] pointer-events-none"></div>
+  <div class="absolute top-[40%] right-[10%] w-[30vw] h-[30vw] rounded-full bg-pink-500/5 blur-[100px] pointer-events-none"></div>
+
+  <!-- Header Section -->
+  <header class="border-b border-slate-900 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <i data-lucide="zap" class="w-5 h-5 text-white animate-pulse"></i>
+        </div>
+        <div>
+          <h1 id="app-title" class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400">
+            MicroBlogger AI
+          </h1>
+          <p class="text-xs text-slate-400 font-medium">Powered by Gemini 2.5 Flash</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-4">
+        <a href="https://github.com" target="_blank" class="text-slate-400 hover:text-white transition-colors duration-200">
+          <i data-lucide="github" class="w-5 h-5"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10 flex flex-col justify-center">
+    
+    <!-- App Intro / Hero (Subtle) -->
+    <div class="text-center mb-8">
+      <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
+        Refine Thoughts into <span class="text-indigo-400">Social Capital</span>
+      </h2>
+      <p class="text-slate-400 max-w-2xl mx-auto text-sm sm:text-base">
+        Paste your rough voice transcript notes, articles, or brief concepts. Get structured, platform-optimized posts ready to share.
+      </p>
+    </div>
+
+    <!-- Workspace Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- Input Panel -->
+      <section class="lg:col-span-5 glass-panel rounded-2xl p-6 shadow-2xl relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+        
+        <h3 class="text-lg font-semibold flex items-center gap-2 mb-4 text-slate-200">
+          <i data-lucide="pen-tool" class="w-5 h-5 text-indigo-400"></i>
+          Your Raw Ideas
+        </h3>
+
+        <form id="generate-form" class="space-y-4" onsubmit="event.preventDefault(); handleGenerate();">
+          <div>
+            <label for="raw-input" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+              Input Notes / Thoughts
+            </label>
+            <textarea 
+              id="raw-input"
+              required
+              rows="9"
+              class="w-full glass-input rounded-xl p-4 text-sm text-slate-100 placeholder-slate-500 focus:ring-2 resize-none"
+              placeholder="e.g. Just read a fascinating study about how sleep impacts decision making. Executives who sleep < 6 hrs are 30% more likely to make strategic errors. Highlighting the value of sleep as a business metric, not a sign of laziness..."></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="tone-select" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                Desired Tone
+              </label>
+              <div class="relative">
+                <select 
+                  id="tone-select"
+                  class="w-full glass-input rounded-xl px-4 py-3 text-sm text-slate-200 appearance-none cursor-pointer pr-10">
+                  <option value="Professional" selected>👔 Professional</option>
+                  <option value="Casual">☕ Casual</option>
+                  <option value="Tech-Savvy">💻 Tech-Savvy</option>
+                  <option value="Humorous">🎭 Humorous</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                  <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-end">
+              <button 
+                type="submit"
+                id="submit-btn"
+                class="w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600 hover:from-indigo-600 hover:to-purple-600 text-white rounded-xl py-3 px-4 font-semibold text-sm transition-all duration-300 transform active:scale-98 shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2 hover:shadow-indigo-500/35 cursor-pointer">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Generate Content</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Previews & Output -->
+      <section class="lg:col-span-7 flex flex-col gap-6">
+        
+        <!-- Tabbed or Side-by-Side Outputs -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+          
+          <!-- LinkedIn Card -->
+          <div class="glass-panel rounded-2xl p-5 shadow-xl flex flex-col h-[520px]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+                  <i data-lucide="linkedin" class="w-4.5 h-4.5"></i>
+                </div>
+                <div>
+                  <h4 class="text-xs font-semibold text-slate-200">LinkedIn Post</h4>
+                  <span class="text-[10px] text-slate-500">Ready to publish</span>
+                </div>
+              </div>
+              <button 
+                id="copy-linkedin" 
+                onclick="copyToClipboard('linkedin-output', 'copy-linkedin')"
+                disabled
+                class="opacity-50 hover:opacity-100 cursor-not-allowed bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy</span>
+              </button>
+            </div>
+
+            <!-- LinkedIn Content Body -->
+            <div class="flex-grow overflow-y-auto relative bg-slate-950/40 rounded-xl border border-slate-900/60 p-4">
+              <!-- Empty state -->
+              <div id="linkedin-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                <i data-lucide="linkedin" class="w-12 h-12 mb-3 text-slate-700 stroke-[1.5]"></i>
+                <p class="text-sm font-medium">Your LinkedIn post will appear here</p>
+                <p class="text-xs text-slate-600 mt-1">Provide ideas and click generate</p>
+              </div>
+
+              <!-- Content -->
+              <div id="linkedin-output" class="hidden text-sm text-slate-300 whitespace-pre-wrap leading-relaxed select-text"></div>
+            </div>
+          </div>
+
+          <!-- Twitter / X Card -->
+          <div class="glass-panel rounded-2xl p-5 shadow-xl flex flex-col h-[520px]">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-3">
+              <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-lg bg-black border border-slate-800 flex items-center justify-center text-white">
+                  <span class="text-sm font-black">X</span>
+                </div>
+                <div>
+                  <h4 class="text-xs font-semibold text-slate-200">X / Twitter Thread</h4>
+                  <span class="text-[10px] text-slate-500">Auto-split thread</span>
+                </div>
+              </div>
+              <button 
+                id="copy-twitter" 
+                onclick="copyToClipboard('twitter-raw', 'copy-twitter')"
+                disabled
+                class="opacity-50 hover:opacity-100 cursor-not-allowed bg-slate-900 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-all duration-200">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Copy All</span>
+              </button>
+            </div>
+
+            <!-- Twitter Content Body -->
+            <div class="flex-grow overflow-y-auto relative bg-slate-950/40 rounded-xl border border-slate-900/60 p-4">
+              <!-- Empty state -->
+              <div id="twitter-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-500">
+                <span class="w-12 h-12 mb-3 rounded-lg border border-slate-800 bg-slate-900 flex items-center justify-center font-bold text-slate-700 text-xl">X</span>
+                <p class="text-sm font-medium">Your X thread will appear here</p>
+                <p class="text-xs text-slate-600 mt-1">Split cleanly into tweets &lt; 280 chars</p>
+              </div>
+
+              <!-- Thread Visualization -->
+              <div id="twitter-output" class="hidden space-y-5 relative pl-6 select-text">
+                <!-- Vertical connecting thread line -->
+                <div class="absolute left-2.5 top-2 bottom-6 w-0.5 bg-slate-800"></div>
+              </div>
+              
+              <!-- Raw Twitter text storage for copy function -->
+              <textarea id="twitter-raw" class="hidden"></textarea>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+    <!-- Error Toast Notification -->
+    <div id="error-toast" class="fixed bottom-6 right-6 max-w-sm w-full glass-panel border-red-500/20 shadow-red-950/20 rounded-xl p-4 shadow-xl translate-y-20 opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-start gap-3">
+      <div class="p-1.5 rounded-lg bg-red-500/10 text-red-400">
+        <i data-lucide="alert-circle" class="w-5 h-5"></i>
+      </div>
+      <div class="flex-grow">
+        <h5 class="text-sm font-semibold text-red-200">Error Occurred</h5>
+        <p id="error-msg" class="text-xs text-slate-400 mt-1 leading-normal">Something went wrong.</p>
+      </div>
+      <button onclick="hideError()" class="text-slate-500 hover:text-slate-300">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-950 bg-slate-950/60 py-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <p>&copy; 2026 MicroBlogger AI. All rights reserved.</p>
+      <div class="flex gap-4">
+        <span class="hover:text-slate-400 cursor-pointer">Privacy Policy</span>
+        <span>&middot;</span>
+        <span class="hover:text-slate-400 cursor-pointer">Terms of Service</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Initialize Lucide icons
+    lucide.createIcons();
+
+    // Elements
+    const rawInput = document.getElementById('raw-input');
+    const toneSelect = document.getElementById('tone-select');
+    const submitBtn = document.getElementById('submit-btn');
+    const errorToast = document.getElementById('error-toast');
+    const errorMsg = document.getElementById('error-msg');
+    
+    // Output nodes
+    const linkedinEmpty = document.getElementById('linkedin-empty');
+    const linkedinOutput = document.getElementById('linkedin-output');
+    const copyLinkedinBtn = document.getElementById('copy-linkedin');
+
+    const twitterEmpty = document.getElementById('twitter-empty');
+    const twitterOutput = document.getElementById('twitter-output');
+    const twitterRaw = document.getElementById('twitter-raw');
+    const copyTwitterBtn = document.getElementById('copy-twitter');
+
+    function showError(message) {
+      errorMsg.textContent = message;
+      errorToast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+      errorToast.classList.add('translate-y-0', 'opacity-100');
+      
+      // Auto-hide after 5 seconds
+      setTimeout(hideError, 6000);
+    }
+
+    function hideError() {
+      errorToast.classList.remove('translate-y-0', 'opacity-100');
+      errorToast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+    }
+
+    async function handleGenerate() {
+      const text = rawInput.value.trim();
+      const tone = toneSelect.value;
+
+      if (!text) {
+        showError('Please write down your rough thoughts or paste notes.');
+        return;
+      }
+
+      // Enter loading state
+      setLoading(true);
+      hideError();
+
+      try {
+        const response = await fetch('/api/generate', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ text, tone })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.detail || `Server responded with ${response.status}`);
+        }
+
+        const data = await response.json();
+        
+        // Render Output
+        renderOutput(data);
+      } catch (err) {
+        console.error(err);
+        showError(err.message || 'Failed to connect to API server.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function setLoading(isLoading) {
+      if (isLoading) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+        submitBtn.innerHTML = `
+          <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white inline-block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          Generating...
+        `;
+        
+        // Pulse animation for output boxes during generation
+        linkedinOutput.classList.add('animate-pulse');
+        twitterOutput.classList.add('animate-pulse');
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        submitBtn.innerHTML = `
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Generate Content</span>
+        `;
+        lucide.createIcons();
+        
+        linkedinOutput.classList.remove('animate-pulse');
+        twitterOutput.classList.remove('animate-pulse');
+      }
+    }
+
+    function renderOutput(data) {
+      // 1. LinkedIn Post
+      if (data.linkedin_post) {
+        linkedinEmpty.classList.add('hidden');
+        linkedinOutput.classList.remove('hidden');
+        linkedinOutput.textContent = data.linkedin_post;
+        
+        copyLinkedinBtn.disabled = false;
+        copyLinkedinBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else {
+        linkedinEmpty.classList.remove('hidden');
+        linkedinOutput.classList.add('hidden');
+        copyLinkedinBtn.disabled = true;
+        copyLinkedinBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+
+      // 2. Twitter / X Thread
+      if (data.twitter_thread && data.twitter_thread.length > 0) {
+        twitterEmpty.classList.add('hidden');
+        twitterOutput.classList.remove('hidden');
+        
+        // Clear old thread elements
+        // Keep the line decorator
+        twitterOutput.innerHTML = '<div class="absolute left-2.5 top-2 bottom-6 w-0.5 bg-slate-800"></div>';
+        
+        // Accumulate raw text for copying the whole thread
+        let rawThreadText = '';
+        
+        data.twitter_thread.forEach((tweet, index) => {
+          rawThreadText += `${tweet}\n\n`;
+          
+          const tweetNode = document.createElement('div');
+          tweetNode.className = 'relative flex items-start gap-4 group transition-all duration-200 hover:-translate-y-0.5';
+          tweetNode.innerHTML = `
+            <!-- Avatar node -->
+            <div class="relative z-10 flex-shrink-0 w-5.5 h-5.5 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center text-[10px] font-bold text-indigo-400">
+              ${index + 1}
+            </div>
+            <!-- Tweet Card Content -->
+            <div class="flex-grow bg-slate-900/40 hover:bg-slate-900/70 border border-slate-800/80 rounded-xl p-3.5 transition-all">
+              <p class="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">${tweet}</p>
+              <div class="mt-2 flex items-center justify-between text-[10px] text-slate-500 border-t border-slate-800/40 pt-2">
+                <span>${tweet.length} / 280 chars</span>
+                <button 
+                  onclick="copySingleTweet(this, \`${tweet.replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)"
+                  class="flex items-center gap-1 hover:text-white transition-colors duration-150">
+                  <i data-lucide="copy" class="w-3 h-3"></i> Copy Tweet
+                </button>
+              </div>
+            </div>
+          `;
+          twitterOutput.appendChild(tweetNode);
+        });
+
+        twitterRaw.value = rawThreadText.trim();
+        
+        copyTwitterBtn.disabled = false;
+        copyTwitterBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      } else {
+        twitterEmpty.classList.remove('hidden');
+        twitterOutput.classList.add('hidden');
+        copyTwitterBtn.disabled = true;
+        copyTwitterBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      }
+      
+      // Update newly added icons
+      lucide.createIcons();
+    }
+
+    async function copyToClipboard(elementId, buttonId) {
+      const button = document.getElementById(buttonId);
+      const textToCopy = elementId === 'linkedin-output' 
+        ? document.getElementById(elementId).textContent 
+        : document.getElementById(elementId).value;
+
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        
+        // Show success state
+        const originalHTML = button.innerHTML;
+        button.innerHTML = `
+          <i data-lucide="check" class="w-3.5 h-3.5 text-green-400"></i>
+          <span class="text-green-400">Copied!</span>
+        `;
+        button.classList.add('border-green-500/30', 'bg-green-950/10');
+        lucide.createIcons();
+        
+        setTimeout(() => {
+          button.innerHTML = originalHTML;
+          button.classList.remove('border-green-500/30', 'bg-green-950/10');
+          lucide.createIcons();
+        }, 2000);
+      } catch (err) {
+        console.error('Failed to copy: ', err);
+        showError('Failed to copy to clipboard.');
+      }
+    }
+
+    async function copySingleTweet(button, text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        
+        // Show temporary success feedback on the small link
+        const originalHTML = button.innerHTML;
+        button.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-green-400 inline"></i> <span class="text-green-400">Copied!</span>`;
+        lucide.createIcons();
+        
+        setTimeout(() => {
+          button.innerHTML = originalHTML;
+          lucide.createIcons();
+        }, 1500);
+      } catch (err) {
+        console.error('Failed to copy: ', err);
+      }
+    }
+  </script>
+</body>
+</html>
